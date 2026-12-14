@@ -18,12 +18,12 @@ import numpy as np
 import plotly.graph_objects as go
 
 # Colours shared by every page (keep the app looking consistent)
-COLOR_POINT = "#6b7280"      # grey lattice points
-COLOR_B1 = "#e4572e"         # basis vector 1 (orange-red)
-COLOR_B2 = "#2e86ab"         # basis vector 2 (blue)
-COLOR_HIGHLIGHT = "#17a34a"  # green: correct / shortest
-COLOR_WRONG = "#d62828"      # red: wrong answer
-COLOR_TARGET = "#9333ea"     # purple: target point
+COLOR_POINT = "#C8D6FF"      # grey lattice points
+COLOR_B1 = "#FFB340"         # basis vector 1 (amber)
+COLOR_B2 = "#2F80FF"         # basis vector 2 (blue)
+COLOR_HIGHLIGHT = "#30D158"  # green: correct / shortest
+COLOR_WRONG = "#FF453A"      # red: wrong answer
+COLOR_TARGET = "#FF6FD8"     # pink: target point
 
 
 def det2(basis):
@@ -158,12 +158,12 @@ def base_figure(view=12, height=520, title=None):
         height=height, margin=dict(l=10, r=10, t=40 if title else 10, b=10),
         title=title, showlegend=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0),
-        plot_bgcolor="white",
+        plot_bgcolor="rgba(0,0,0,0)",
     )
-    fig.update_xaxes(range=[-view, view], zeroline=True, zerolinecolor="#d1d5db",
-                     gridcolor="#f3f4f6")
-    fig.update_yaxes(range=[-view, view], zeroline=True, zerolinecolor="#d1d5db",
-                     gridcolor="#f3f4f6", scaleanchor="x", scaleratio=1)
+    fig.update_xaxes(range=[-view, view], zeroline=True, zerolinecolor="rgba(255,255,255,.18)",
+                     gridcolor="rgba(255,255,255,.05)")
+    fig.update_yaxes(range=[-view, view], zeroline=True, zerolinecolor="rgba(255,255,255,.18)",
+                     gridcolor="rgba(255,255,255,.05)", scaleanchor="x", scaleratio=1)
     return fig
 
 
@@ -186,7 +186,7 @@ def add_arrow(fig, start, end, color, name=None, width=3):
     return fig
 
 
-def add_parallelogram(fig, basis, origin=(0, 0), color="rgba(46,134,171,0.15)"):
+def add_parallelogram(fig, basis, origin=(0, 0), color="rgba(47,128,255,0.14)"):
     """Shade the fundamental parallelogram spanned by b1, b2."""
     o = np.array(origin, dtype=float)
     b1 = np.array(basis[0], dtype=float)
@@ -194,7 +194,7 @@ def add_parallelogram(fig, basis, origin=(0, 0), color="rgba(46,134,171,0.15)"):
     corners = [o, o + b1, o + b1 + b2, o + b2, o]
     fig.add_trace(go.Scatter(x=[c[0] for c in corners], y=[c[1] for c in corners],
                              fill="toself", fillcolor=color, mode="lines",
-                             line=dict(color="rgba(46,134,171,0.5)", width=1),
+                             line=dict(color="rgba(47,128,255,0.55)", width=1),
                              name=f"parallelogram (area = |det| = {abs(det2(basis)):g})"))
     return fig
 

@@ -2,8 +2,6 @@
 Home.py  --  HOME PAGE  --  OWNER: Person 4
 ==========================================
 Start the whole app with:   streamlit run Home.py
-Streamlit automatically adds every file in the pages/ folder to the sidebar,
-ordered by the number at the start of the file name.
 
 IMPORTANT FOR ANY AI ASSISTANT EDITING THIS PROJECT:
   * This file must stay named Home.py and stay in the project root.
@@ -14,53 +12,63 @@ IMPORTANT FOR ANY AI ASSISTANT EDITING THIS PROJECT:
 
 import streamlit as st
 
-st.set_page_config(page_title="Shor vs Lattices: Post-Quantum Cryptography",
-                   page_icon="🔐", layout="wide")
+import ui
 
-st.title("🔐 Shor vs Lattices")
-st.subheader("Why quantum computers break RSA, and why lattice cryptography survives")
+st.set_page_config(page_title="After Shor: post-quantum cryptography, explained by doing",
+                   page_icon="🔐", layout="wide", initial_sidebar_state="collapsed")
+ui.apply_theme("home")
+ui.cinema("home", height=760)
 
-st.markdown(
-    """
-Every time you open a secure website, your browser uses public-key cryptography such as
-**RSA** or **elliptic curves (ECC)**. Their security rests on one assumption: some maths
-problems (factoring, discrete logarithms) are too hard to solve.
+ui.section("Why now",
+           "Record today. Decrypt tomorrow.",
+           "Attackers can store encrypted traffic now and unlock it once a large quantum computer exists. "
+           "That's why NIST published a replacement in 2024: ML-KEM, built on lattices and Learning With Errors.")
 
-A large quantum computer running **Shor's algorithm** would solve them quickly. Even
-before that machine exists, attackers can **record encrypted traffic today and decrypt it
-later** (*harvest now, decrypt later*). That's why NIST standardised a replacement in
-2024: **ML-KEM (Kyber)**, built on **lattices** and **Learning With Errors**.
-"""
-)
-
-st.header("The story in 5 steps")
-cols = st.columns(5)
-steps = [
-    ("1 · The lock", "RSA is safe because factoring huge numbers is hard."),
-    ("2 · The crack", "Factoring hides a repeating pattern. The QFT finds it, and Shor breaks RSA."),
-    ("3 · New ground", "Lattices: grids of points in hundreds of dimensions, with no known hidden pattern."),
-    ("4 · The noise", "Add tiny errors to easy equations (LWE) and they become a hard lattice puzzle."),
-    ("5 · The standard", "Kyber / ML-KEM (NIST FIPS 203) uses LWE to replace RSA key exchange."),
+TILES = [
+    ("Chapter 1", "Find the rhythm. Break the lock.",
+     "Run Shor's algorithm on an 8-qubit simulation and watch 15 split into 3 × 5.",
+     """<svg width="230" height="140" viewBox="0 0 230 140"><g fill="#2F80FF">
+     <rect x="20" y="120" width="8" height="8" rx="2"><animate attributeName="height" values="8;8;90;90;8" dur="4s" repeatCount="indefinite"/><animate attributeName="y" values="120;120;38;38;120" dur="4s" repeatCount="indefinite"/></rect>
+     <rect x="70" y="120" width="8" height="8" rx="2"><animate attributeName="height" values="8;8;90;90;8" dur="4s" begin=".1s" repeatCount="indefinite"/><animate attributeName="y" values="120;120;38;38;120" dur="4s" begin=".1s" repeatCount="indefinite"/></rect>
+     <rect x="120" y="120" width="8" height="8" rx="2"><animate attributeName="height" values="8;8;90;90;8" dur="4s" begin=".2s" repeatCount="indefinite"/><animate attributeName="y" values="120;120;38;38;120" dur="4s" begin=".2s" repeatCount="indefinite"/></rect>
+     <rect x="170" y="120" width="8" height="8" rx="2" fill="#FFB340"><animate attributeName="height" values="8;8;90;90;8" dur="4s" begin=".3s" repeatCount="indefinite"/><animate attributeName="y" values="120;120;38;38;120" dur="4s" begin=".3s" repeatCount="indefinite"/></rect></g></svg>""",
+     "pages/1_Shor.py"),
+    ("Chapter 2", "A short arrow, hidden in plain sight.",
+     "Hunt for the shortest vector in a lattice, then see why 768 dimensions makes it hopeless.",
+     """<svg width="230" height="150" viewBox="0 0 230 150"><g fill="#C8D6FF">""" +
+     "".join(f'<circle cx="{40 + i * 34 + j * 12}" cy="{30 + j * 30 + i * 9}" r="2.6"/>' for i in range(6) for j in range(4)) +
+     """</g><line x1="108" y1="99" x2="120" y2="69" stroke="#FFB340" stroke-width="3" stroke-linecap="round" stroke-dasharray="40" stroke-dashoffset="40">
+     <animate attributeName="stroke-dashoffset" values="40;0;0;40" dur="3.5s" repeatCount="indefinite"/></line>
+     <circle cx="108" cy="99" r="5" fill="none" stroke="#FFB340" stroke-width="2"/></svg>""",
+     "pages/2_Lattices.py"),
+    ("Chapter 3", "Add a little noise.",
+     "Blur 289 candidate secrets with tiny errors and watch the real one sink in the rankings.",
+     """<svg width="230" height="150" viewBox="0 0 230 150">""" +
+     "".join(f'<rect x="{40 + c * 22}" y="{20 + r * 22}" width="18" height="18" rx="4" fill="#2F80FF" opacity="{0.15 + ((c * 7 + r * 3) % 5) * 0.12:.2f}">'
+             f'<animate attributeName="opacity" values="{0.15 + ((c * 7 + r * 3) % 5) * 0.12:.2f};{0.1 + ((c * 3 + r * 5) % 5) * 0.15:.2f};{0.15 + ((c * 7 + r * 3) % 5) * 0.12:.2f}" dur="{1.6 + ((c + r) % 4) * 0.4:.1f}s" repeatCount="indefinite"/></rect>'
+             for c in range(8) for r in range(6)) +
+     """<rect x="106" y="64" width="18" height="18" rx="4" fill="#FFB340"/></svg>""",
+     "pages/3_LWE_Noise.py"),
 ]
-for c, (t, d) in zip(cols, steps):
-    with c:
-        st.markdown(f"**{t}**")
-        st.write(d)
 
-st.header("How to use this app")
-st.markdown(
-    """
-Open the pages in the **sidebar** in order:
+cols = st.columns(3, gap="medium")
+for col, (k, title, body, art, path) in zip(cols, TILES):
+    with col:
+        st.markdown(f"<div class='pq-tile'><div class='k'>{k}</div><h4>{title}</h4><p>{body}</p>{art}</div>",
+                    unsafe_allow_html=True)
+        st.page_link(path, label=f"Open {k.lower()}")
 
-1. **Shor**: watch the QFT turn a repeating pattern into spikes, then factor 15.
-2. **Lattices**: drag basis vectors, find the shortest vector, see good vs bad bases.
-3. **LWE Noise**: add noise to equations and watch the attack fall apart.
-4. **Showdown**: the two side by side, plus the key facts.
+ui.section("The finale", "Same attack. Two endings.",
+           "Chapter 4 runs one quantum attack against RSA and ML-KEM side by side, with the facts that matter.")
+st.page_link("pages/4_Showdown.py", label="Go to the showdown")
 
-Every chart is interactive: move the sliders and press the buttons.
-"""
-)
-st.info("Two common misconceptions we avoid:  \n"
-        "• Quantum computers don't 'try every answer at once'. Shor works through **interference**.  \n"
-        "• Lattices aren't *proven* quantum-safe. There's simply **no known** efficient quantum attack.")
-st.caption("Built for the Quantum Learn-a-thon · Track 04 (PQC)")
+ui.section("Honest by design", "Two myths this app avoids.")
+c1, c2 = st.columns(2, gap="medium")
+with c1:
+    ui.takeaway("Quantum computers don't “try every answer at once”. Shor works because amplitudes "
+                "<b>interfere</b>: wrong answers cancel, the period adds up.", "Myth 1")
+with c2:
+    ui.takeaway("Lattices aren't <b>proven</b> quantum-safe. There's simply no known efficient quantum "
+                "attack, after years of public cryptanalysis.", "Myth 2")
+
+ui.footer("home")
