@@ -21,9 +21,15 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-st.set_page_config(page_title="4 · Showdown", page_icon="⚔️", layout="wide")
+st.set_page_config(page_title="4 · Showdown", page_icon="⚔️", layout="wide", initial_sidebar_state="collapsed")
 
-st.title("⚔️ Showdown: why Shor breaks RSA but not lattices")
+import os, sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import ui  # noqa: E402
+ui.apply_theme("showdown")
+ui.cinema("showdown", height=1020)
+
+ui.section("Go deeper", "Showdown: why Shor breaks RSA but not lattices")
 
 left, right = st.columns(2)
 
@@ -36,7 +42,7 @@ with left:
     psi = np.zeros(Q, dtype=complex)
     psi[comb] = 1 / math.sqrt(len(comb))
     p = np.abs(np.fft.fft(psi) / math.sqrt(Q)) ** 2
-    fig = go.Figure(go.Bar(x=np.arange(Q), y=p, marker_color="#9333ea"))
+    fig = go.Figure(go.Bar(x=np.arange(Q), y=p, marker_color="#5AC8FA"))
     fig.update_layout(height=300, xaxis_title="QFT output k", yaxis_title="probability",
                       margin=dict(l=10, r=10, t=10, b=10))
     st.plotly_chart(fig)
@@ -79,7 +85,7 @@ with right:
             sh = solve_mod(A[:n], b[:n])
             wins += sh is not None and np.array_equal(sh, s)
         success.append(100 * wins / trials)
-    fig2 = go.Figure(go.Bar(x=[str(x) for x in noises], y=success, marker_color="#e4572e",
+    fig2 = go.Figure(go.Bar(x=[str(x) for x in noises], y=success, marker_color="#FFB340",
                             text=[f"{v:.0f}%" for v in success], textposition="outside"))
     fig2.update_xaxes(type="category")
     fig2.update_layout(height=300, xaxis_title="noise size", yaxis_title="attack success (%)",
@@ -93,7 +99,7 @@ with right:
     )
 
 st.divider()
-st.header("Side by side")
+ui.step("A", "Side by side")
 table = pd.DataFrame({
     "": ["Hard problem", "Hidden repeating pattern?", "Shor's algorithm",
          "Best known quantum attack", "Standard", "Public key size"],
@@ -105,7 +111,7 @@ table = pd.DataFrame({
 }).set_index("")
 st.table(table)
 
-st.header("Takeaway")
+ui.step("B", "Takeaway")
 st.markdown(
     "1. **RSA's weakness is structure:** a hidden period that the QFT detects through interference.  \n"
     "2. **LWE's strength is noise:** small random errors turn easy algebra into a high-dimensional "
@@ -114,13 +120,4 @@ st.markdown(
     "(*harvest now, decrypt later*), so systems are moving to ML-KEM before large quantum computers exist."
 )
 
-with st.expander("❓ Questions judges may ask"):
-    st.markdown(
-        "- **Is your QFT real?** It's computed classically for N = 15, but the probabilities are "
-        "exactly what an ideal quantum computer produces. The speed-up only matters for huge N.  \n"
-        "- **Why not just use bigger RSA keys?** Shor runs in polynomial time, so bigger keys "
-        "only slow it down a little.  \n"
-        "- **Is Kyber proven quantum-safe?** No proof exists. There's no known efficient quantum "
-        "attack, and LWE is backed by worst-case lattice hardness results (Regev, 2005), "
-        "plus years of public cryptanalysis during NIST's competition."
-    )
+ui.footer("showdown")
