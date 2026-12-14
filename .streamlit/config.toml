@@ -5,8 +5,12 @@ headless = true
 gatherUsageStats = false
 
 [theme]
-base = "light"
-primaryColor = "#2e86ab"
+base = "dark"
+primaryColor = "#2F80FF"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#111115"
+textColor = "#F5F5F7"
 
 [client]
-toolbarMode = "viewer"
+toolbarMode = "minimal"
+showSidebarNavigation = false
