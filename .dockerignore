@@ -1,0 +1,7 @@
+.venv
+__pycache__
+*.pyc
+qiskit_companion
+.git
+backup_before_ui
+scratch
