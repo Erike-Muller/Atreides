@@ -1,0 +1,120 @@
+<!-- Chapter 1 stage. OWNER: Person 1. Exact simulation of Shor's period finding for N = 15 (Q = 256). -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--blue:#2F80FF;--cyan:#5AC8FA;--amber:#FFB340;--red:#FF453A;--muted:#86868B}
+html,body{margin:0;background:#000;color:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+.wrap{padding:56px 4px 0}
+.k{font-size:17px;font-weight:600;color:var(--amber)}
+h1{margin:10px 0 12px;font-size:clamp(40px,6vw,76px);line-height:1.02;letter-spacing:-.045em;font-weight:700}
+h1 span{color:#6E6E73}
+.sub{font-size:20px;color:#A1A1A6;max-width:760px;line-height:1.45;margin:0 0 30px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-bottom:22px}
+.pick{display:flex;align-items:center;gap:6px;background:#111117;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px}
+.pick span{font-size:13px;color:var(--muted);padding:0 8px 0 10px}
+.pick button{all:unset;cursor:pointer;width:38px;height:34px;border-radius:999px;text-align:center;font-size:15px;color:#C7C7CC;transition:all .25s}
+.pick button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.pick button.on{background:#fff;color:#000;font-weight:600}
+.go{all:unset;cursor:pointer;background:var(--blue);color:#fff;font-size:16px;font-weight:600;padding:13px 26px;border-radius:999px;box-shadow:0 10px 40px -10px rgba(47,128,255,.9);transition:transform .2s,background .2s}
+.go:hover{transform:scale(1.03);background:#4C93FF}.go:disabled,.go.off{opacity:.35;pointer-events:none}
+.status{font-size:15px;color:#A1A1A6;min-height:22px;transition:opacity .3s}
+.status b{color:#fff;font-weight:600}
+.stage{position:relative;height:330px;border-radius:28px;background:radial-gradient(120% 90% at 50% 100%,#0B1530 0%,#05070D 55%,#000 100%);border:1px solid rgba(255,255,255,.08);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.phase{position:absolute;left:24px;top:20px;font-size:13px;color:#86868B;display:flex;gap:18px}
+.phase i{font-style:normal;transition:color .4s}.phase i.on{color:#fff}.phase i.done{color:var(--cyan)}
+.axis{position:absolute;left:24px;right:24px;bottom:12px;display:flex;justify-content:space-between;font-size:11px;color:#6E6E73;font-variant-numeric:tabular-nums}
+.rail{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin-top:22px;min-height:64px}
+.chip{font-size:22px;font-weight:600;letter-spacing:-.02em;padding:12px 20px;border-radius:16px;background:#0E0E14;border:1px solid rgba(255,255,255,.1);opacity:0;transform:translateY(14px) scale(.96);transition:all .7s cubic-bezier(.2,.8,.2,1);font-variant-numeric:tabular-nums}
+.chip.on{opacity:1;transform:none}.chip.bad{border-color:rgba(255,69,58,.5);color:#FF8A80}
+.arrow{color:#3A3A40;font-size:22px;opacity:0;transition:opacity .6s}.arrow.on{opacity:1}
+.final{margin-top:26px;font-size:clamp(56px,9vw,118px);font-weight:700;letter-spacing:-.05em;line-height:1;opacity:0;transform:scale(.9);transition:all 1.2s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(180deg,#FFD58A,#FFB340 60%,#E08A00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(255,179,64,.35))}
+.final.on{opacity:1;transform:none}
+.cap{font-size:15px;color:#86868B;margin-top:10px;opacity:0;transition:opacity 1s .5s}.cap.on{opacity:1}
+</style></head><body><div class="wrap">
+<div class="k">Chapter 1 · Shor's algorithm</div>
+<h1>Find the rhythm.<br><span>Break the lock.</span></h1>
+<p class="sub">RSA is safe because factoring is hard. Shor's algorithm turns factoring into finding the period of a repeating pattern. Watch a simulated 8-qubit register do it for 15.</p>
+<div class="bar">
+  <div class="pick" id="pick"><span>Choose a</span></div>
+  <button class="go" id="go">Run Shor's algorithm</button>
+  <div class="status" id="status">a = 7. The sequence 7ˣ mod 15 goes 1, 7, 4, 13, 1, 7, 4, 13, …</div>
+</div>
+<div class="stage"><canvas id="c"></canvas>
+  <div class="phase"><i id="p0">Superposition</i><i id="p1">Measure output</i><i id="p2">Quantum Fourier transform</i><i id="p3">Measure</i></div>
+  <div class="axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+</div>
+<div class="rail" id="rail"></div>
+<div class="final" id="final"></div>
+<div class="cap" id="cap"></div>
+</div>
+<script>
+const N=15,Q=256,AS=[2,4,7,8,11,13,14];let a=7,busy=false;
+const pick=document.getElementById('pick'),go=document.getElementById('go'),status=document.getElementById('status'),rail=document.getElementById('rail'),fin=document.getElementById('final'),cap=document.getElementById('cap');
+const mp=(b,e,m)=>{let r=1;b%=m;while(e>0){if(e&1)r=r*b%m;b=b*b%m;e>>=1}return r};
+const gcd=(p,q)=>{while(q)[p,q]=[q,p%q];return p};
+const per=a=>{let x=1,v=a%N;while(v!==1){v=v*a%N;x++}return x};
+AS.forEach(v=>{const b=document.createElement('button');b.textContent=v;if(v===a)b.className='on';b.onclick=()=>{if(busy)return;a=v;[...pick.querySelectorAll('button')].forEach(z=>z.className=z===b?'on':'');reset();
+  const s=[];for(let i=0;i<8;i++)s.push(mp(a,i,N));status.innerHTML=`a = ${a}. The sequence ${a}ˣ mod 15 goes ${s.join(', ')}, …`};pick.appendChild(b)});
+// ---- canvas
+const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,D=Math.min(2,devicePixelRatio||1);
+function lay(){W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}lay();addEventListener('resize',lay);
+let h=new Array(Q).fill(0),target=new Array(Q).fill(0),mode='idle',t0=0,from=null,to=null,dur=1,scan=-1,hit=-1,ripple=0;
+const E=t=>t<=0?0:t>=1?1:(t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2);
+function morph(nt,d,rip=0){from=h.slice();to=nt;t0=performance.now();dur=d;ripple=rip;mode='morph'}
+function frame(now){x.clearRect(0,0,W,H);const t=now/1000;
+  if(mode==='morph'){const k=Math.min(1,(now-t0)/(dur*1000)),e=E(k);
+    for(let i=0;i<Q;i++){let v=from[i]+(to[i]-from[i])*e;if(ripple)v+=ripple*Math.sin(Math.PI*k)*.55*Math.abs(Math.sin(i*.19-t*9+Math.cos(i*.05)*2));h[i]=v}
+    if(k>=1)mode='hold'}
+  if(mode==='idle'){for(let i=0;i<Q;i++)h[i]=.05+.03*Math.sin(i*.21+t*2.2)}
+  const L=24,R=W-24,T=56,B=H-34,bw=(R-L)/Q;
+  // floor glow
+  const fg=x.createLinearGradient(0,B-6,0,B+20);fg.addColorStop(0,'rgba(47,128,255,.25)');fg.addColorStop(1,'rgba(47,128,255,0)');x.fillStyle=fg;x.fillRect(L,B,R-L,20);
+  for(let i=0;i<Q;i++){const v=Math.max(0,Math.min(1.05,h[i]));if(v<.004)continue;const bh=v*(B-T),X=L+i*bw;
+    const isHit=i===hit;const near=scan>=0?Math.max(0,1-Math.abs(i-scan)/5):0;
+    const g=x.createLinearGradient(0,B-bh,0,B);
+    if(isHit){g.addColorStop(0,'#FFE1A6');g.addColorStop(1,'#FFB340')}else{g.addColorStop(0,near>0?'#BFE3FF':'#7FB8FF');g.addColorStop(1,'rgba(47,128,255,.55)')}
+    x.fillStyle=g;if(v>.5||isHit){x.shadowColor=isHit?'#FFB340':'#2F80FF';x.shadowBlur=isHit?30:18}else x.shadowBlur=0;
+    x.fillRect(X+bw*.18,B-bh,Math.max(1,bw*.64),bh);
+    if(v>.5){x.shadowBlur=0;x.fillStyle=isHit?'#FFF3DA':'#DCEBFF';x.beginPath();x.arc(X+bw/2,B-bh,isHit?5:3.2,0,6.283);x.fill()}}
+  x.shadowBlur=0;
+  if(scan>=0){const sx=L+(scan+.5)*bw;const g=x.createLinearGradient(sx-60,0,sx+60,0);g.addColorStop(0,'rgba(90,200,250,0)');g.addColorStop(.5,'rgba(90,200,250,.22)');g.addColorStop(1,'rgba(90,200,250,0)');x.fillStyle=g;x.fillRect(sx-60,T-20,120,B-T+20);
+    x.strokeStyle='rgba(190,235,255,.9)';x.lineWidth=1.5;x.beginPath();x.moveTo(sx,T-20);x.lineTo(sx,B);x.stroke()}
+  if(hit>=0&&scan<0){const sx=L+(hit+.5)*bw;x.fillStyle='#FFB340';x.font='600 13px -apple-system,Segoe UI,sans-serif';x.textAlign='center';x.fillText('k = '+hit,sx,T-26)}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+// ---- physics
+let x0=0,r=4,dist=null;
+function comb(){const d=new Array(Q).fill(0);for(let i=x0;i<Q;i+=r)d[i]=1;return d}
+function qft(){const xs=[];for(let i=x0;i<Q;i+=r)xs.push(i);const o=new Array(Q);let mx=0;for(let k=0;k<Q;k++){let re=0,im=0;for(const v of xs){const th=2*Math.PI*v*k/Q;re+=Math.cos(th);im+=Math.sin(th)}o[k]=(re*re+im*im)/(xs.length*Q);mx=Math.max(mx,o[k])}return o}
+const sleep=ms=>new Promise(res=>setTimeout(res,ms));
+function ph(n){for(let i=0;i<4;i++){const e=document.getElementById('p'+i);e.className=i<n?'done':i===n?'on':''}}
+function chip(html,bad){const a=document.createElement('span');a.className='arrow';a.textContent='→';const c=document.createElement('div');c.className='chip'+(bad?' bad':'');c.innerHTML=html;
+  if(rail.children.length)rail.appendChild(a);rail.appendChild(c);requestAnimationFrame(()=>requestAnimationFrame(()=>{a.classList.add('on');c.classList.add('on')}))}
+function reset(){hit=-1;scan=-1;mode='idle';rail.innerHTML='';fin.className='final';cap.className='cap';ph(-1);go.textContent="Run Shor's algorithm";go.classList.remove('off')}
+async function measure(){go.classList.add('off');ph(3);status.innerHTML='<b>Measuring.</b> The register collapses to one value, chosen by the probabilities.';
+  let u=Math.random(),acc=0,k=Q-1;for(let i=0;i<Q;i++){acc+=dist[i];if(u<=acc){k=i;break}}
+  hit=-1;const start=performance.now(),D1=1700;const path=k+Q*2;
+  await new Promise(res=>{(function f(n){const e=E(Math.min(1,(n-start)/D1));scan=Math.round(path*e)%Q;if(e<1)requestAnimationFrame(f);else res()})(start)});
+  scan=-1;hit=k;await sleep(400);
+  if(k===0){chip('k = 0');await sleep(500);chip('0 / 256 tells us nothing',true);status.innerHTML='<b>Unlucky draw.</b> Measure again.';go.textContent='Measure again';go.classList.remove('off');return false}
+  const g=gcd(k,Q),num=k/g,den=Q/g;chip('k = '+k);await sleep(650);chip(`${k}/256 = ${num}/${den}`);await sleep(650);
+  const chk=mp(a,den,N);
+  if(chk!==1){chip(`r = ${den}? ${a}<sup>${den}</sup> mod 15 = ${chk}`,true);status.innerHTML='<b>Not the period.</b> Real runs simply measure again.';go.textContent='Measure again';go.classList.remove('off');return false}
+  chip('r = '+den);await sleep(650);
+  if(den%2){chip('odd period',true);status.innerHTML='<b>Odd period.</b> Pick another a.';busy=false;return true}
+  const y=mp(a,den/2,N);
+  if(y===N-1){chip(`${a}<sup>${den/2}</sup> ≡ −1 (mod 15)`,true);status.innerHTML=`<b>a = ${a} is a dud.</b> Its half-period lands on −1, which only gives 1 × 15. Shor picks another a.`;busy=false;return true}
+  chip(`${a}<sup>${den/2}</sup> mod 15 = ${y}`);await sleep(650);
+  const p=gcd(y-1,N),q=gcd(y+1,N);chip(`gcd(${y-1}, 15) = ${p}  ·  gcd(${y+1}, 15) = ${q}`);await sleep(900);
+  fin.textContent=`15 = ${Math.min(p,q)} × ${Math.max(p,q)}`;fin.classList.add('on');
+  cap.textContent=`Found in ${tries} measurement${tries>1?'s':''}. For a 2048-bit RSA key the same circuit needs thousands of error-corrected qubits, but the idea is identical.`;cap.classList.add('on');
+  status.innerHTML='<b>Factored.</b> The period was the key.';ph(4);go.textContent='Run again';go.classList.remove('off');busy=false;return true}
+let tries=0;
+go.onclick=async()=>{
+  if(go.textContent==='Measure again'){tries++;rail.innerHTML='';await measure();return}
+  if(busy)return;busy=true;reset();go.classList.add('off');tries=1;r=per(a);x0=Math.floor(Math.random()*r);const f=mp(a,x0,N);
+  ph(0);status.innerHTML='<b>Superposition.</b> 8 qubits hold all 256 values of x at once.';morph(new Array(Q).fill(.18),.9);await sleep(1300);
+  ph(1);status.innerHTML=`<b>Output measured: ${f}.</b> Only x = ${x0}, ${x0+r}, ${x0+2*r}, … survive. A comb, spaced r apart, but with a random start.`;morph(comb().map(v=>v*.42),1.2);await sleep(1900);
+  ph(2);status.innerHTML='<b>Quantum Fourier transform.</b> The amplitudes interfere: most cancel, a few add up.';dist=qft();const mx=Math.max(...dist);morph(dist.map(v=>v/mx*.95),2.4,.5);await sleep(2900);
+  await measure()};
+</script></body></html>

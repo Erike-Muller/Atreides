@@ -1,0 +1,61 @@
+<!-- Home hero. OWNER: Person 4. Points assemble into a lattice, a beam sweeps, the headline lands. -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Helvetica,Arial,sans-serif;color:#F5F5F7}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.copy{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;padding:0 24px}
+.eyebrow{font-size:17px;font-weight:600;color:#FFB340;opacity:0;transform:translateY(10px);transition:all 1s cubic-bezier(.2,.8,.2,1)}
+h1{margin:14px 0 18px;font-size:clamp(48px,8.2vw,104px);line-height:1.02;letter-spacing:-.045em;font-weight:700;opacity:0;transform:translateY(24px) scale(.98);transition:all 1.3s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(180deg,#fff 40%,#A1A1A6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:clamp(18px,2vw,24px);color:#A1A1A6;max-width:760px;margin:0 auto;line-height:1.4;opacity:0;transform:translateY(16px);transition:all 1.2s cubic-bezier(.2,.8,.2,1)}
+.on{opacity:1!important;transform:none!important}
+.stats{position:absolute;left:0;right:0;bottom:34px;display:flex;justify-content:center;gap:56px;opacity:0;transition:opacity 1.2s}
+.stat{text-align:center}.stat b{display:block;font-size:30px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:#86868B}
+.scroll{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;color:#6E6E73;letter-spacing:.04em}
+@media (max-width:700px){.stats{gap:22px}.stat b{font-size:22px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="copy">
+  <div class="eyebrow" id="e">Post-quantum cryptography, explained by doing</div>
+  <h1 id="h">Encryption has<br>a deadline.</h1>
+  <div class="sub" id="s">A large quantum computer could break the locks the internet runs on. Four short chapters show how, and what replaces them.</div>
+</div>
+<div class="stats" id="st">
+  <div class="stat"><b id="n1">0</b><span>qubits in our Shor simulation</span></div>
+  <div class="stat"><b id="n2">0</b><span>NIST standard for ML-KEM</span></div>
+  <div class="stat"><b id="n3">0</b><span>unknowns in ML-KEM-768</span></div>
+</div>
+<div class="scroll">Scroll to begin</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H,D=Math.min(2,devicePixelRatio||1),P=[],t0=performance.now(),mx=-1e4,my=-1e4;
+const B1=[58,17],B2=[22,54];
+function lay(){W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);P=[];
+  const ox=W/2,oy=H/2;for(let i=-30;i<=30;i++)for(let j=-30;j<=30;j++){const px=ox+i*B1[0]+j*B2[0],py=oy+i*B1[1]+j*B2[1];
+  if(px<-60||px>W+60||py<-60||py>H+60)continue;const r=Math.random();
+  P.push({i,j,tx:px,ty:py,sx:ox+(Math.random()-.5)*W*1.6,sy:oy+(Math.random()-.5)*H*1.6,d:Math.hypot(px-ox,py-oy),ph:r*6.28,z:.4+Math.random()*.6})}}
+lay();addEventListener('resize',lay);
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});addEventListener('pointerleave',()=>{mx=my=-1e4});
+const E=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,4);
+function draw(now){const t=(now-t0)/1000;x.clearRect(0,0,W,H);
+  const beam=((t-2.0)/2.2);const bx=beam*(W+400)-200;
+  for(const p of P){const k=E((t-0.15-p.d/1400)/1.6);
+    let X=p.sx+(p.tx-p.sx)*k,Y=p.sy+(p.ty-p.sy)*k;X+=Math.sin(t*.8+p.ph)*1.6;Y+=Math.cos(t*.7+p.ph)*1.6;
+    const dm=Math.hypot(X-mx,Y-my),n=Math.max(0,1-dm/160);X+=(Math.random()-.5)*n*14;Y+=(Math.random()-.5)*n*14;
+    const lit=Math.max(0,1-Math.abs(X-bx)/90)*(beam>0&&beam<1.2?1:0);
+    const fade=Math.max(.12,1-Math.hypot(X-W/2,Y-H/2)/(Math.max(W,H)*.62));
+    const a=(0.32+0.6*p.z)*fade*k+lit*.9+n*.6;
+    x.fillStyle=lit>.05||n>.1?`rgba(255,${200+lit*40|0},${120+lit*80|0},${Math.min(1,a)})`:`rgba(120,170,255,${a})`;
+    if(lit>.2){x.shadowColor='#FFB340';x.shadowBlur=12*lit}else{x.shadowBlur=0}
+    x.beginPath();x.arc(X,Y,(1.1+p.z*1.4)*(1+lit*.9+n),0,6.283);x.fill()}
+  x.shadowBlur=0;
+  if(beam>0&&beam<1.15){const g=x.createLinearGradient(bx-140,0,bx+140,0);g.addColorStop(0,'rgba(255,179,64,0)');g.addColorStop(.5,'rgba(255,179,64,.10)');g.addColorStop(1,'rgba(255,179,64,0)');x.fillStyle=g;x.fillRect(bx-140,0,280,H)}
+  // vignette
+  const v=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.15,W/2,H/2,Math.max(W,H)*.7);v.addColorStop(0,'rgba(0,0,0,.6)');v.addColorStop(.45,'rgba(0,0,0,.05)');v.addColorStop(1,'rgba(0,0,0,.75)');x.fillStyle=v;x.fillRect(0,0,W,H);
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+const on=(id,ms)=>setTimeout(()=>document.getElementById(id).classList.add('on'),ms);
+on('e',1500);on('h',1900);on('s',2700);
+setTimeout(()=>{document.getElementById('st').style.opacity=1;
+  const cnt=(id,to,fmt)=>{const s=performance.now();(function f(n){const k=E((n-s)/1400);document.getElementById(id).textContent=fmt(Math.round(to*k));if(k<1)requestAnimationFrame(f)})(s)};
+  cnt('n1',8,v=>v);cnt('n2',203,v=>'FIPS '+v);cnt('n3',768,v=>v)},3400);
+</script></body></html>

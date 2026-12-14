@@ -1,0 +1,110 @@
+<!-- Chapter 3 stage. OWNER: Person 3. Toy LWE: q = 17, 2 unknowns, up to 10 equations, seed 48. -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--blue:#2F80FF;--cyan:#5AC8FA;--amber:#FFB340;--red:#FF453A;--muted:#86868B}
+html,body{margin:0;background:#000;color:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+.wrap{padding:56px 4px 0}
+.k{font-size:17px;font-weight:600;color:var(--amber)}
+h1{margin:10px 0 12px;font-size:clamp(40px,6vw,76px);line-height:1.02;letter-spacing:-.045em;font-weight:700}h1 span{color:#6E6E73}
+.sub{font-size:20px;color:#A1A1A6;max-width:800px;line-height:1.45;margin:0 0 28px}
+.ctl{display:grid;grid-template-columns:1fr 1fr auto;gap:28px;align-items:end;margin-bottom:20px}
+@media (max-width:860px){.ctl{grid-template-columns:1fr}}
+.sl label{display:flex;justify-content:space-between;font-size:14px;color:#86868B;margin-bottom:6px}
+.sl label b{font-size:20px;color:#fff;font-weight:650;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--c,var(--blue)) var(--f,0%),#2C2C32 var(--f,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-10px;box-shadow:0 0 0 5px rgba(47,128,255,.35),0 0 20px rgba(47,128,255,.9)}
+#noise::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(255,179,64,.35),0 0 22px rgba(255,179,64,.9)}
+input[type=range]::-moz-range-track{height:4px;background:#2C2C32}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:none}
+.btns{display:flex;gap:10px}
+button{all:unset;cursor:pointer;font-size:15px;font-weight:600;padding:12px 22px;border-radius:999px;text-align:center;transition:all .2s;white-space:nowrap}
+.p{background:var(--blue);color:#fff;box-shadow:0 10px 36px -10px rgba(47,128,255,.9)}.p:hover{background:#4C93FF}
+.q{border:1px solid rgba(255,255,255,.16)}.q:hover{background:#fff;color:#000}button.off{opacity:.35;pointer-events:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.field{position:relative;border-radius:28px;background:radial-gradient(80% 80% at 50% 50%,#0A1226,#000);border:1px solid rgba(255,255,255,.08);aspect-ratio:1/1;max-height:520px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;left:20px;right:20px;bottom:12px;display:flex;align-items:center;gap:10px;font-size:12px;color:#6E6E73}
+.legend i{flex:1;max-width:200px;height:5px;border-radius:3px;background:linear-gradient(90deg,#FFE7B0,#FFB340 20%,#2F80FF 50%,#0B1630)}
+.right{display:flex;flex-direction:column;gap:12px}
+.readout{border-radius:28px;padding:22px 24px;background:linear-gradient(180deg,#0E0E14,#0A0A0E);border:1px solid rgba(255,255,255,.08);transition:all .5s}
+.readout.alarm{background:linear-gradient(135deg,#3A2600,#120C00);border-color:rgba(255,179,64,.55);box-shadow:0 0 60px -20px rgba(255,179,64,.6)}
+.readout .l{font-size:13px;color:#86868B}
+.readout .big{font-size:clamp(48px,6vw,76px);font-weight:700;letter-spacing:-.045em;line-height:1;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.readout .big small{font-size:.38em;color:#86868B;font-weight:500;letter-spacing:-.01em}
+.readout p{margin:0;font-size:15px;color:#C7C7CC;line-height:1.45}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{border-radius:20px;padding:14px 18px;background:#0A0A0E;border:1px solid rgba(255,255,255,.08)}
+.mini .l{font-size:12px;color:#86868B}.mini .v{font-size:28px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.eqs{border-radius:22px;padding:14px 18px;background:#0A0A0E;border:1px solid rgba(255,255,255,.08);font-family:"SF Mono","Cascadia Mono",ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+.eqs .h{font-family:inherit;font-size:12px;color:#6E6E73;display:flex;justify-content:space-between;margin-bottom:6px}
+.eq{display:flex;justify-content:space-between;padding:4px 0;color:#C7C7CC;border-bottom:1px solid rgba(255,255,255,.04)}
+.eq:last-child{border:none}.eq .r{color:#fff;display:inline-block;min-width:22px;text-align:right}.eq .r.g{color:var(--cyan)}
+.eq .e{color:var(--amber);font-size:12px;opacity:0;transition:opacity .4s}.eqs.show .eq .e{opacity:1}
+</style></head><body><div class="wrap">
+<div class="k">Chapter 3 · Learning With Errors</div>
+<h1>Add a little noise.<br><span>Watch the secret disappear.</span></h1>
+<p class="sub">A secret pair (s₁, s₂). Clues are equations, wrapping around at 17 like a clock. Every glowing tile is a candidate secret: the brighter it is, the better it fits the clues. Exact clues single out one tile. Noisy clues don't.</p>
+<div class="ctl">
+  <div class="sl"><label>Noise on every clue <b id="nv">± 0</b></label><input type="range" id="noise" min="0" max="3" step="1" value="0" style="--c:#FFB340"></div>
+  <div class="sl"><label>Number of clues <b id="mv">6</b></label><input type="range" id="m" min="4" max="10" step="1" value="6"></div>
+  <div class="btns"><button class="p" id="rev">Reveal the secret</button><button class="q" id="new">New puzzle</button></div>
+</div>
+<div class="grid">
+  <div class="field" id="field"><canvas id="c"></canvas><div class="legend"><span>fits</span><i></i><span>doesn't fit</span></div></div>
+  <div class="right">
+    <div class="readout" id="ro"><div class="l">Real secret's rank</div><div class="big" id="rank">?<small> of 289</small></div><p id="verdict">One tile fits every clue perfectly. With exact equations, the secret is found instantly.</p></div>
+    <div class="row"><div class="mini"><div class="l">Perfect fits</div><div class="v" id="perf">1</div></div><div class="mini"><div class="l">Candidates near the top</div><div class="v" id="near">1</div></div></div>
+    <div class="eqs" id="eqs"><div class="h"><span>Clues (mod 17)</span><span>hidden error</span></div><div id="eql"></div></div>
+  </div>
+</div>
+</div>
+<script>
+const q=17,MAXM=10;let A,u,secret=[3,7],E=0,m=6,revealed=false,scores=[],b=[],errs=[],revT=0,changeT=0;
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const mod=(v,k)=>((v%k)+k)%k;
+function gen(seed,s){const r=mb(seed);A=[];for(let i=0;i<MAXM;i++)A.push([1+Math.floor(r()*16),1+Math.floor(r()*16)]);u=[];for(let i=0;i<MAXM;i++)u.push(r()*2-1);u[0]=(u[0]<0?-1:1)*(.75+.25*Math.abs(u[0]));secret=s}
+function compute(){errs=[];b=[];for(let i=0;i<m;i++){const e=Math.round(u[i]*E);errs.push(e);b.push(mod(A[i][0]*secret[0]+A[i][1]*secret[1]+e,q))}
+  scores=[];for(let s2=0;s2<q;s2++)for(let s1=0;s1<q;s1++){let s=0;for(let i=0;i<m;i++){const r=mod(b[i]-A[i][0]*s1-A[i][1]*s2,q);s+=Math.min(r,q-r)}scores.push(s)}}
+// tiles: display brightness eases toward target with a per-tile delay, so changes shimmer
+const disp=new Float32Array(289).fill(0),delay=new Float32Array(289).map(()=>Math.random()*350);
+const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,D=Math.min(2,devicePixelRatio||1),hov=-1;
+function lay(){W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}lay();addEventListener('resize',lay);
+function col(f){// f: 1 = perfect fit, 0 = bad
+  const st=[[0,[11,22,48]],[.45,[24,70,190]],[.7,[47,128,255]],[.88,[255,179,64]],[1,[255,240,205]]];for(let i=1;i<st.length;i++)if(f<=st[i][0]){const[ta,ca]=st[i-1],[tb,cb]=st[i],k=(f-ta)/(tb-ta);return ca.map((v,j)=>Math.round(v+(cb[j]-v)*k))}return st[4][1]}
+function frame(now){const t=now/1000;x.clearRect(0,0,W,H);const pad=34,S=Math.min(W,H)-pad*2,cs=S/q,ox=(W-S)/2,oy=(H-S)/2-8;const scale=m*4.6;
+  for(let i=0;i<289;i++){const tgt=1-Math.min(1,Math.pow(scores[i]/scale,.85));if(now-changeT>delay[i])disp[i]+=(tgt-disp[i])*.12;
+    const s1=i%q,s2=Math.floor(i/q);let f=disp[i];const stat=E*.03*(Math.random()-.5);f=Math.max(0,Math.min(1,f+stat));
+    const [r,g,bb]=col(f);const X=ox+s1*cs,Y=oy+(q-1-s2)*cs,g2=cs*.12;
+    if(f>.82){x.shadowColor=`rgb(${r},${g},${bb})`;x.shadowBlur=18*(f-.8)/.2}else x.shadowBlur=0;
+    x.fillStyle=`rgb(${r},${g},${bb})`;const rr=cs*.22,w=cs-g2*2;x.beginPath();x.roundRect?x.roundRect(X+g2,Y+g2,w,w,rr):x.rect(X+g2,Y+g2,w,w);x.fill();
+    if(i===hov){x.shadowBlur=0;x.strokeStyle='#fff';x.lineWidth=1.5;x.stroke()}}
+  x.shadowBlur=0;x.fillStyle='#6E6E73';x.font='11px -apple-system,Segoe UI,sans-serif';x.textAlign='center';
+  for(let i=0;i<q;i+=4){x.fillText(i,ox+(i+.5)*cs,oy+S+16)}x.textAlign='right';for(let i=0;i<q;i+=4)x.fillText(i,ox-8,oy+(q-1-i+.5)*cs+4);
+  x.textAlign='center';x.font='italic 13px -apple-system,Segoe UI,sans-serif';x.fillText('s₁',ox+S/2,oy+S+30);
+  if(revealed){const X=ox+(secret[0]+.5)*cs,Y=oy+(q-1-secret[1]+.5)*cs;const k=Math.min(1,(now-revT)/900);const pul=(t*1.1)%1;
+    x.strokeStyle=`rgba(255,69,58,${1-pul})`;x.lineWidth=2;x.beginPath();x.arc(X,Y,cs*(.7+pul*1.4),0,6.283);x.stroke();
+    x.strokeStyle='#FF453A';x.lineWidth=3;x.shadowColor='#FF453A';x.shadowBlur=16;x.beginPath();x.arc(X,Y,cs*(.62+(1-k)*3),0,6.283);x.stroke();x.shadowBlur=0;
+    x.fillStyle='#FF8A80';x.font='600 12px -apple-system,Segoe UI,sans-serif';x.fillText('real secret',X,Y-cs*.95)}
+  requestAnimationFrame(frame)}
+const $=id=>document.getElementById(id);
+function scramble(){const rs=[...document.querySelectorAll('.eq .r')];let n=0;rs.forEach(r=>r.classList.add('g'));const iv=setInterval(()=>{n++;rs.forEach((r,i)=>r.textContent=n<9?Math.floor(Math.random()*q):b[i]);if(n>=9){clearInterval(iv);rs.forEach(r=>r.classList.remove('g'))}},45)}
+function render(anim){compute();changeT=performance.now();
+  $('eql').innerHTML=Array.from({length:m},(_,i)=>`<div class="eq"><span>${String(A[i][0]).padStart(2,' ')}·s₁ + ${String(A[i][1]).padStart(2,' ')}·s₂ ≡ <span class="r">${b[i]}</span></span><span class="e">${errs[i]>0?'+':errs[i]<0?'−':'±'}${Math.abs(errs[i])}</span></div>`).join('');
+  if(anim)scramble();
+  const mn=Math.min(...scores),perf=scores.filter(v=>v===0).length,near=scores.filter(v=>v<=mn+2).length,ts=scores[secret[1]*q+secret[0]],rank=1+scores.filter(v=>v<ts).length;
+  count($('perf'),perf);count($('near'),near);
+  $('nv').textContent='± '+E;$('mv').textContent=m;for(const id of['noise','m']){const s=$(id);s.style.setProperty('--f',((s.value-s.min)/(s.max-s.min)*100)+'%')}
+  $('eqs').classList.toggle('show',revealed);
+  const ro=$('ro');ro.className='readout';
+  if(!revealed){$('rank').innerHTML='?<small> of 289</small>';
+    $('verdict').textContent=E===0?(perf===1?'One tile fits every clue perfectly. With exact equations, the secret is found instantly.':`${perf} tiles fit every clue. Add a clue to pin it down.`):(perf===0?'No tile fits every clue any more, not even the real secret. The brightest tiles are just the best guesses.':`${perf} tile${perf>1?'s':''} still fit by luck. None of them has to be the secret.`)}
+  else{rankCount(rank);if(rank>1){ro.className='readout alarm';$('verdict').innerHTML=`<b>${rank-1} impostor${rank>2?'s fit':' fits'} the noisy clues better than the truth.</b> ${m<10?'More clues help, but real schemes use hundreds of unknowns.':'Even 10 clues aren\'t enough at this noise.'}`}
+    else $('verdict').textContent=E===0?'Exact clues: the secret is the only perfect fit. Now raise the noise.':'Still the best fit. Push the noise higher, or remove clues.'}}
+let lastRank=1;function rankCount(to){const el=$('rank'),s=performance.now(),from=lastRank;(function f(n){const k=Math.min(1,(n-s)/700),e=1-Math.pow(1-k,3);el.innerHTML=`#${Math.round(from+(to-from)*e)}<small> of 289</small>`;if(k<1)requestAnimationFrame(f)})(s);lastRank=to}
+function count(el,to){const from=+el.textContent||0,s=performance.now();(function f(n){const k=Math.min(1,(n-s)/500);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(s)}
+$('noise').oninput=e=>{E=+e.target.value;render(true)};$('m').oninput=e=>{m=+e.target.value;render(true)};
+$('rev').onclick=()=>{revealed=true;revT=performance.now();$('rev').classList.add('off');render(false)};
+$('new').onclick=()=>{gen(Math.floor(Math.random()*1e9),[Math.floor(Math.random()*q),Math.floor(Math.random()*q)]);revealed=false;lastRank=1;$('rev').classList.remove('off');render(true)};
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),pad=34,S=Math.min(W,H)-pad*2,cs=S/q,ox=(W-S)/2,oy=(H-S)/2-8;const s1=Math.floor((e.clientX-r.left-ox)/cs),s2=q-1-Math.floor((e.clientY-r.top-oy)/cs);hov=(s1>=0&&s1<q&&s2>=0&&s2<q)?s2*q+s1:-1;cv.title=hov>=0?`(${s1}, ${s2}): total miss ${scores[hov]}`:''});
+gen(48,[3,7]);render(false);requestAnimationFrame(frame);
+</script></body></html>

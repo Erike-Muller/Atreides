@@ -1,0 +1,128 @@
+<!-- Chapter 2 stage (lattices.html). OWNER: Person 2. Shortest-vector hunt on a tilting 3D lattice, plus a dimension explosion. -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--blue:#2F80FF;--cyan:#5AC8FA;--amber:#FFB340;--muted:#86868B}
+html,body{margin:0;background:#000;color:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+.wrap{padding:56px 4px 0}
+.k{font-size:17px;font-weight:600;color:var(--amber)}
+h1{margin:10px 0 12px;font-size:clamp(40px,6vw,76px);line-height:1.02;letter-spacing:-.045em;font-weight:700}h1 span{color:#6E6E73}
+.sub{font-size:20px;color:#A1A1A6;max-width:780px;line-height:1.45;margin:0 0 30px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.stage{position:relative;height:500px;border-radius:28px;background:radial-gradient(90% 80% at 50% 50%,#0A1428 0%,#03050B 60%,#000 100%);border:1px solid rgba(255,255,255,.08);overflow:hidden;cursor:crosshair}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;left:22px;bottom:18px;font-size:13px;color:#6E6E73}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{border-radius:22px;background:#0A0A0E;border:1px solid rgba(255,255,255,.08);padding:18px 20px}
+.card .l{font-size:13px;color:var(--muted)}
+.card .v{font-size:34px;font-weight:650;letter-spacing:-.03em;margin-top:2px;font-variant-numeric:tabular-nums}
+.card .s{font-size:14px;color:#A1A1A6;margin-top:2px;min-height:20px}
+.card.best .v{color:var(--amber)}
+.msg{font-size:15px;line-height:1.45;color:#C7C7CC;min-height:66px;padding:16px 18px;border-radius:18px;background:linear-gradient(180deg,#0E0E14,#0A0A0E);border:1px solid rgba(255,255,255,.08);transition:all .4s}
+.msg.win{background:linear-gradient(135deg,#3A2A00,#1A1200);border-color:rgba(255,179,64,.5);color:#FFE1A6}
+.btns{display:flex;gap:10px}
+button{all:unset;cursor:pointer;font-size:15px;font-weight:600;padding:12px 20px;border-radius:999px;text-align:center;flex:1;transition:all .2s}
+.p{background:var(--blue);color:#fff;box-shadow:0 10px 36px -10px rgba(47,128,255,.9)}.p:hover{background:#4C93FF}
+.q{border:1px solid rgba(255,255,255,.16);color:#F5F5F7}.q:hover{background:#fff;color:#000}
+button.off{opacity:.35;pointer-events:none}
+.dims{margin-top:22px;border-radius:28px;background:#0A0A0E;border:1px solid rgba(255,255,255,.08);padding:26px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:center}
+@media (max-width:860px){.dims{grid-template-columns:1fr}}
+.dims h3{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}.dims p{margin:0 0 18px;color:#86868B;font-size:15px;line-height:1.45}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue) var(--f,0%),#2C2C32 var(--f,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-10px;box-shadow:0 0 0 5px rgba(47,128,255,.35),0 0 20px rgba(47,128,255,.9)}
+input[type=range]::-moz-range-track{height:4px;background:#2C2C32}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:none}
+.marks{display:flex;justify-content:space-between;font-size:12px;color:#6E6E73;margin-top:4px}
+.big{font-size:clamp(44px,6vw,72px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.big sup{font-size:.45em;vertical-align:.95em;letter-spacing:0}
+.unit{font-size:15px;color:#86868B;margin-top:8px}
+.meter{height:8px;border-radius:4px;background:#1C1C22;margin-top:18px;position:relative;overflow:hidden}
+.meter b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--amber));border-radius:4px;transition:width .4s}
+.meter i{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}
+.mlab{display:flex;justify-content:space-between;font-size:12px;color:#6E6E73;margin-top:6px}
+</style></head><body><div class="wrap">
+<div class="k">Chapter 2 · Lattices</div>
+<h1>A short arrow,<br><span>hidden in plain sight.</span></h1>
+<p class="sub">Every dot is a whole-number mix of two arrows, b₁ and b₂. Find the dot closest to the centre. In 2D you can see it. Real cryptography hides it in hundreds of dimensions.</p>
+<div class="grid">
+  <div class="stage" id="stage"><canvas id="c"></canvas><div class="hint">Move to tilt. Click a dot to measure it.</div></div>
+  <div class="side">
+    <div class="card"><div class="l">Your pick</div><div class="v" id="pv">–</div><div class="s" id="ps">Click any dot</div></div>
+    <div class="card best"><div class="l">Shortest so far</div><div class="v" id="bv">–</div><div class="s" id="bs">0 dots tried</div></div>
+    <div class="msg" id="msg">Both blue arrows are long. Something shorter is hiding between them.</div>
+    <div class="btns"><button class="p" id="rev">Reveal</button><button class="q" id="new">New lattice</button></div>
+  </div>
+</div>
+<div class="dims">
+  <div><h3>Now add dimensions.</h3><p>Brute force tries about 25 combinations per dimension. Drag to see what happens to a lattice the size ML-KEM uses.</p>
+    <input type="range" id="dim" min="0" max="7" step="1" value="0"><div class="marks"><span>2</span><span>10</span><span>50</span><span>100</span><span>256</span><span>512</span><span>768</span><span>1024</span></div></div>
+  <div><div class="big" id="tries">10<sup>3</sup></div><div class="unit" id="unit">tries in 2 dimensions. A laptop does this instantly.</div>
+    <div class="meter"><b id="mb"></b><i id="atoms"></i></div><div class="mlab"><span>1</span><span>10⁸⁰ atoms in the universe</span><span>10¹⁴³¹</span></div></div>
+</div>
+</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),stage=document.getElementById('stage');let W,H,D=Math.min(2,devicePixelRatio||1);
+function lay(){W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}lay();addEventListener('resize',lay);
+const add=(u,v)=>[u[0]+v[0],u[1]+v[1]],scl=(k,u)=>[k*u[0],k*u[1]],n2=u=>u[0]*u[0]+u[1]*u[1],det=(u,v)=>u[0]*v[1]-u[1]*v[0];
+let b1=[3,1],b2=[5,3],pts=[],sv,best=null,tries=0,sel=null,hover=null,revealed=false,revT=0,mx=0,my=0,tx=0,ty=0,zoom=1;
+const V=7;
+function shortest(){let bv=null;for(let i=-14;i<=14;i++)for(let j=-14;j<=14;j++){if(!i&&!j)continue;const v=add(scl(i,b1),scl(j,b2));if(!bv||n2(v)<n2(bv))bv=v}return bv}
+function build(){pts=[];for(let i=-30;i<=30;i++)for(let j=-30;j<=30;j++){const p=add(scl(i,b1),scl(j,b2));if(Math.abs(p[0])<=V+3&&Math.abs(p[1])<=V+3)pts.push(p)}sv=shortest()}
+const coeffs=p=>{const d=det(b1,b2);return[det(p,b2)/d,det(b1,p)/d]};
+const combo=([i,j])=>{const t=(c,n)=>c===0?'':(c===1?'':c===-1?'−':(c<0?'−':'')+Math.abs(c))+n;const a=t(i,'b₁'),b=t(j,'b₂');return a&&b?`${a} ${j<0?'− '+b.replace('−',''):'+ '+b}`:(a||b)};
+const fm=n=>n<0?'−'+(-n):''+n,len=v=>{const r=Math.sqrt(n2(v));return Number.isInteger(r)?''+r:'√'+n2(v)};
+// 3D projection: lattice lives in a plane, tilted by the pointer
+function proj(p,z=0){const U=Math.min(W,H)/(2*V+3)*zoom;let X=p[0]*U,Y=-p[1]*U,Z=z;
+  const ay=tx*.38,ax=ty*.30;let X1=X*Math.cos(ay)+Z*Math.sin(ay),Z1=-X*Math.sin(ay)+Z*Math.cos(ay);let Y1=Y*Math.cos(ax)-Z1*Math.sin(ax),Z2=Y*Math.sin(ax)+Z1*Math.cos(ax);
+  const f=900/(900+Z2);return[W/2+X1*f,H/2+Y1*f,f]}
+const E=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,3);
+function ring(r,style,width,fill){x.beginPath();for(let k=0;k<=72;k++){const a=k/72*6.283;const q=proj([r*Math.cos(a),r*Math.sin(a)]);k?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])}x.strokeStyle=style;x.lineWidth=width;x.stroke();if(fill){x.fillStyle=fill;x.fill()}}
+function arrow(a,b,col,w,glow){const p=proj(a),q=proj(b);x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';if(glow){x.shadowColor=col;x.shadowBlur=glow}x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();
+  const an=Math.atan2(q[1]-p[1],q[0]-p[0]),h=12;x.fillStyle=col;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0]-h*Math.cos(an-.4),q[1]-h*Math.sin(an-.4));x.lineTo(q[0]-h*Math.cos(an+.4),q[1]-h*Math.sin(an+.4));x.fill();x.shadowBlur=0}
+function frame(now){tx+=(mx-tx)*.08;ty+=(my-ty)*.08;const t=now/1000;
+  const rk=revealed?E((now-revT)/1200):0;zoom=1+rk*.75;
+  x.clearRect(0,0,W,H);
+  // grid lines along basis directions for depth
+  x.lineWidth=1;for(let i=-12;i<=12;i++){for(const [d,o] of [[b1,b2],[b2,b1]]){const a=add(scl(i,o),scl(-12,d)),b=add(scl(i,o),scl(12,d));const p=proj(a),q=proj(b);x.strokeStyle='rgba(90,140,255,.07)';x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke()}}
+  if(hover&&(hover[0]||hover[1]))ring(Math.sqrt(n2(hover)),'rgba(90,200,250,.55)',1.2,'rgba(47,128,255,.05)');
+  if(best!==null)ring(Math.sqrt(best),'rgba(255,179,64,.85)',1.8,'rgba(255,179,64,.06)');
+  for(const p of pts){const q=proj(p),o=!p[0]&&!p[1];if(q[0]<-20||q[0]>W+20||q[1]<-20||q[1]>H+20)continue;const inside=best!==null&&n2(p)&&n2(p)<best;
+    const fade=Math.max(.15,1-Math.hypot(q[0]-W/2,q[1]-H/2)/(Math.min(W,H)*.75));const tw=.85+.15*Math.sin(t*2+p[0]*1.3+p[1]);
+    if(o){x.fillStyle='#000';x.strokeStyle='#FFB340';x.lineWidth=2.5;x.shadowColor='#FFB340';x.shadowBlur=14;x.beginPath();x.arc(q[0],q[1],7*q[2],0,6.283);x.fill();x.stroke();x.shadowBlur=0;continue}
+    x.fillStyle=inside?`rgba(90,200,250,${.95*fade})`:`rgba(200,215,255,${.8*fade*tw})`;if(inside){x.shadowColor='#5AC8FA';x.shadowBlur=12}
+    x.beginPath();x.arc(q[0],q[1],(inside?5:3.6)*q[2],0,6.283);x.fill();x.shadowBlur=0}
+  arrow([0,0],b1,'#2F80FF',3,14);arrow([0,0],b2,'#2F80FF',3,14);
+  const lb=(p,s)=>{const q=proj(p);x.fillStyle='#7FB0FF';x.font='italic 600 17px -apple-system,Segoe UI,sans-serif';x.fillText(s,q[0]+9,q[1]-9)};lb(b1,'b₁');lb(b2,'b₂');
+  if(sel){arrow([0,0],sel,'#fff',2.5,10);const q=proj(sel);x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(q[0],q[1],10,0,6.283);x.stroke()}
+  if(revealed){const [i,j]=coeffs(sv);const path=[[0,0]];let c=[0,0];for(let s=0;s<Math.abs(i);s++){c=add(c,scl(Math.sign(i),b1));path.push(c)}for(let s=0;s<Math.abs(j);s++){c=add(c,scl(Math.sign(j),b2));path.push(c)}
+    const pk=E((now-revT-300)/1600)*(path.length-1);x.setLineDash([6,6]);x.strokeStyle='rgba(90,200,250,.9)';x.lineWidth=2;x.beginPath();
+    for(let s=0;s<path.length-1;s++){const seg=Math.max(0,Math.min(1,pk-s));if(seg<=0)break;const a=proj(path[s]),b2p=proj(add(path[s],scl(seg,[path[s+1][0]-path[s][0],path[s+1][1]-path[s][1]])));if(s===0)x.moveTo(a[0],a[1]);x.lineTo(b2p[0],b2p[1])}x.stroke();x.setLineDash([]);
+    if(pk>=path.length-1.01){const g=E((now-revT-1900)/700);if(g>0){x.globalAlpha=g;arrow([0,0],sv,'#FFB340',4,28);arrow([0,0],scl(-1,sv),'#FFB340',4,28);x.globalAlpha=1}}}
+  requestAnimationFrame(frame)}
+function nearest(e){const r=cv.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let bp=null,bd=1e9;for(const p of pts){const q=proj(p),d=(q[0]-X)**2+(q[1]-Y)**2;if(d<bd){bd=d;bp=p}}return bd<18*18?bp:null}
+stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();mx=(e.clientX-r.left)/r.width*2-1;my=(e.clientY-r.top)/r.height*2-1;hover=nearest(e);stage.style.cursor=hover?'pointer':'crosshair'});
+stage.addEventListener('pointerleave',()=>{mx=my=0;hover=null});
+const $=id=>document.getElementById(id);
+function count(el,from,to,fmt){const s=performance.now();(function f(n){const k=E((n-s)/600);el.textContent=fmt(from+(to-from)*k);if(k<1)requestAnimationFrame(f)})(s)}
+stage.addEventListener('click',e=>{const p=nearest(e);if(!p)return;const msg=$('msg');
+  if(!p[0]&&!p[1]){msg.className='msg';msg.textContent='That\'s the centre. It doesn\'t count: the zero arrow is always there.';return}
+  sel=p;tries++;const L=n2(p);const prev=best;if(best===null||L<best)best=L;
+  $('pv').textContent=`(${fm(p[0])}, ${fm(p[1])})`;$('ps').textContent=`${combo(coeffs(p))}, length ${len(p)}`;
+  count($('bv'),prev===null?0:Math.sqrt(prev),Math.sqrt(best),v=>v.toFixed(2));$('bs').textContent=`${tries} dot${tries>1?'s':''} tried`;
+  if(L===n2(sv)){msg.className='msg win';msg.innerHTML=`<b>Found it.</b> Length ${len(sv)}, built as ${combo(coeffs(p))}. Neither blue arrow was the answer.`}
+  else if(L===best&&tries>1){msg.className='msg';msg.textContent='New best. The glowing dots inside the amber ring are shorter still.'}
+  else{msg.className='msg';msg.textContent='Every dot inside the amber ring is shorter than your best. Keep going.'}});
+$('rev').onclick=()=>{if(revealed)return;revealed=true;revT=performance.now();sel=null;$('rev').classList.add('off');const msg=$('msg');
+  setTimeout(()=>{msg.className='msg win';msg.innerHTML=`<b>Shortest: ±(${fm(sv[0])}, ${fm(sv[1])}), length ${len(sv)}.</b> The dashed path shows it hiding as ${combo(coeffs(sv))}.`},1900)};
+$('new').onclick=()=>{const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));for(let t=0;t<3000;t++){const u=[ri(-2,2),ri(-2,2)],v=[ri(-3,3),ri(-3,3)],d=Math.abs(det(u,v));if(d<3||d>7||!n2(u)||!n2(v))continue;
+  const k=[-2,-1,1,2][ri(0,3)],m=[-2,-1,1,2][ri(0,3)];const c1=add(u,scl(k,v)),c2=add(v,scl(m,c1));if(Math.max(...c1.map(Math.abs),...c2.map(Math.abs))>6||n2(c1)<8||n2(c2)<8)continue;
+  b1=c1;b2=c2;build();if(n2(sv)>=Math.min(n2(b1),n2(b2))-1)continue;break}
+  best=null;tries=0;sel=null;revealed=false;$('rev').classList.remove('off');$('pv').textContent='–';$('ps').textContent='Click any dot';$('bv').textContent='–';$('bs').textContent='0 dots tried';$('msg').className='msg';$('msg').textContent='New lattice, same game. Find the shortest arrow.'};
+build();requestAnimationFrame(frame);
+// dimensions
+const DIMS=[2,10,50,100,256,512,768,1024];const dim=$('dim');let shown=3;
+function upd(){const n=DIMS[+dim.value];const e=Math.round(n*Math.log10(25));dim.style.setProperty('--f',(dim.value/7*100)+'%');
+  const s=performance.now(),a0=shown;(function f(t){const k=E((t-s)/700);const v=Math.round(a0+(e-a0)*k);$('tries').innerHTML=`10<sup>${v}</sup>`;if(k<1)requestAnimationFrame(f);else shown=e})(s);
+  $('unit').textContent=n<=10?`tries in ${n} dimensions. A laptop does this ${n===2?'instantly':'in seconds'}.`:e<80?`tries in ${n} dimensions. Already out of reach for every computer on Earth.`:`tries in ${n} dimensions. More than the atoms in the universe${n===768?'. This is ML-KEM-768':''}.`;
+  $('mb').style.width=Math.min(100,e/1431*100)+'%'}
+$('atoms').style.left=(80/1431*100)+'%';dim.oninput=upd;upd();
+</script></body></html>

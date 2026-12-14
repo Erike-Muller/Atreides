@@ -1,0 +1,81 @@
+<!-- Chapter 4 stage. OWNER: Person 4. RSA vs ML-KEM under the same quantum attack. -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--blue:#2F80FF;--cyan:#5AC8FA;--amber:#FFB340;--red:#FF453A;--green:#30D158}
+html,body{margin:0;background:#000;color:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+.wrap{padding:56px 4px 0;text-align:center}
+.k{font-size:17px;font-weight:600;color:var(--amber)}
+h1{margin:10px 0 12px;font-size:clamp(40px,6vw,76px);line-height:1.02;letter-spacing:-.045em;font-weight:700}h1 span{color:#6E6E73}
+.sub{font-size:20px;color:#A1A1A6;max-width:740px;line-height:1.45;margin:0 auto 26px}
+.go{all:unset;cursor:pointer;background:var(--blue);color:#fff;font-size:16px;font-weight:600;padding:14px 30px;border-radius:999px;box-shadow:0 10px 40px -10px rgba(47,128,255,.9);transition:transform .2s}
+.go:hover{transform:scale(1.04)}.go.off{opacity:.35;pointer-events:none}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px;text-align:left}
+@media (max-width:760px){.duel{grid-template-columns:1fr}}
+.side{position:relative;height:360px;border-radius:28px;border:1px solid rgba(255,255,255,.08);background:radial-gradient(90% 90% at 50% 60%,#0B1225,#000);overflow:hidden;transition:border-color .6s,box-shadow .6s}
+.side.dead{border-color:rgba(255,69,58,.5);box-shadow:0 0 80px -30px rgba(255,69,58,.8)}
+.side.safe{border-color:rgba(48,209,88,.55);box-shadow:0 0 80px -30px rgba(48,209,88,.8)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.lab{position:absolute;left:24px;top:20px;z-index:2}
+.lab .n{font-size:26px;font-weight:700;letter-spacing:-.03em}.lab .d{font-size:14px;color:#86868B;margin-top:2px}
+.verdict{position:absolute;left:24px;right:24px;bottom:20px;z-index:2;font-size:17px;font-weight:600;opacity:0;transform:translateY(10px);transition:all .8s cubic-bezier(.2,.8,.2,1)}
+.verdict.on{opacity:1;transform:none}.verdict span{display:block;font-size:14px;font-weight:400;color:#A1A1A6;margin-top:4px}
+.dead .verdict{color:#FF6961}.safe .verdict{color:#4CE07A}
+.end{margin:44px 0 10px;font-size:clamp(40px,6.4vw,84px);font-weight:700;letter-spacing:-.045em;line-height:1.02;opacity:0;transform:translateY(20px);transition:all 1.4s cubic-bezier(.2,.8,.2,1)}
+.end.on{opacity:1;transform:none}.end em{font-style:normal;background:linear-gradient(90deg,#FFB340,#FFE1A6);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style></head><body><div class="wrap">
+<div class="k">Chapter 4 · Showdown</div>
+<h1>Same attack.<br><span>Two very different endings.</span></h1>
+<p class="sub">On the left, RSA: security that hides a repeating pattern. On the right, ML-KEM: a noisy lattice with no known pattern. Run one quantum attack against both.</p>
+<button class="go" id="go">Launch the quantum attack</button>
+<div class="duel">
+  <div class="side" id="L"><canvas id="cl"></canvas><div class="lab"><div class="n">RSA-2048</div><div class="d">Factoring. Used since 1977.</div></div>
+    <div class="verdict" id="vl">Broken. The period was found.<span>Shor's algorithm runs in polynomial time. Bigger keys only slow it down a little.</span></div></div>
+  <div class="side" id="R"><canvas id="cr"></canvas><div class="lab"><div class="n">ML-KEM-768</div><div class="d">Module LWE. NIST FIPS 203, 2024.</div></div>
+    <div class="verdict" id="vr">Holds. There was no pattern to find.<span>No known efficient attack, classical or quantum. Only small speed-ups.</span></div></div>
+</div>
+<div class="end" id="end">After Shor, <em>noise is the lock.</em></div>
+</div>
+<script>
+const D=Math.min(2,devicePixelRatio||1);const $=id=>document.getElementById(id);
+function setup(id){const c=$(id),x=c.getContext('2d');const s={c,x,W:0,H:0};s.lay=()=>{s.W=c.clientWidth;s.H=c.clientHeight;c.width=s.W*D;c.height=s.H*D;x.setTransform(D,0,0,D,0,0)};s.lay();addEventListener('resize',s.lay);return s}
+const L=setup('cl'),R=setup('cr');let T0=-1,phase='idle';
+// RSA blocks: a key whose columns repeat every 4
+const COLS=24,ROWS=9;let blocks=[];
+function initBlocks(){blocks=[];const w=L.W-80,h=L.H-150,bw=w/COLS,bh=h/ROWS;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){blocks.push({c,r,x:40+c*bw,y:92+r*bh,w:bw-3,h:bh-3,vx:0,vy:0,rot:0,vr:0,base:.25+.25*((c%4)===0)+Math.random()*.1})}}
+initBlocks();addEventListener('resize',initBlocks);
+// ML-KEM lattice
+let pts=[];function initPts(){pts=[];const ox=R.W/2,oy=R.H/2+20;for(let i=-14;i<=14;i++)for(let j=-14;j<=14;j++){const X=ox+i*30+j*11,Y=oy+i*9+j*27;if(X>20&&X<R.W-20&&Y>86&&Y<R.H-70)pts.push({X,Y,dx:0,dy:0,ph:Math.random()*6.28})}}
+initPts();addEventListener('resize',initPts);
+let cracks=[];
+function makeCracks(){cracks=[];const cx=L.W/2,cy=L.H/2+20;for(let k=0;k<7;k++){let a=k/7*6.283+Math.random()*.4,x=cx,y=cy;const seg=[[x,y]];for(let s=0;s<9;s++){a+=(Math.random()-.5)*.8;x+=Math.cos(a)*24;y+=Math.sin(a)*24;seg.push([x,y])}cracks.push(seg)}}
+function draw(now){const t=T0<0?0:(now-T0)/1000;
+  // ----- left
+  {const {x,W,H}=L;x.clearRect(0,0,W,H);const scanX=phase==='idle'?-1:40+(W-80)*Math.min(1,t/1.6);
+    const broke=t>2.3&&phase!=='idle';
+    if(broke&&!blocks[0].go){for(const b of blocks){const cx=W/2,cy=H/2;const a=Math.atan2(b.y-cy,b.x-cx);b.vx=Math.cos(a)*(2+Math.random()*5);b.vy=Math.sin(a)*(2+Math.random()*4)-3;b.vr=(Math.random()-.5)*.25;b.go=1}}
+    for(const b of blocks){if(b.go){b.vy+=.32;b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr}
+      const lit=scanX>=0&&b.x<scanX&&(b.c%4)===0;const f=lit?1:b.base;
+      x.save();x.translate(b.x+b.w/2,b.y+b.h/2);x.rotate(b.rot);
+      x.fillStyle=lit?`rgba(255,179,64,${f})`:`rgba(90,140,255,${f})`;if(lit){x.shadowColor='#FFB340';x.shadowBlur=14}
+      x.fillRect(-b.w/2,-b.h/2,b.w,b.h);x.restore()}
+    x.shadowBlur=0;
+    if(scanX>=0&&t<1.7){const g=x.createLinearGradient(scanX-50,0,scanX+10,0);g.addColorStop(0,'rgba(90,200,250,0)');g.addColorStop(1,'rgba(90,200,250,.35)');x.fillStyle=g;x.fillRect(scanX-50,80,60,H-150);x.fillStyle='#BFEAFF';x.fillRect(scanX,80,1.5,H-150)}
+    if(t>1.7&&t<2.6&&phase!=='idle'){const k=Math.min(1,(t-1.7)/.5);x.strokeStyle=`rgba(255,255,255,${.9})`;x.lineWidth=1.6;x.shadowColor='#fff';x.shadowBlur=8;
+      for(const c of cracks){x.beginPath();const n=Math.max(2,Math.floor(c.length*k));c.slice(0,n).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}x.shadowBlur=0}
+    if(t>1.6&&t<1.8&&phase!=='idle'){x.fillStyle=`rgba(255,255,255,${(1.8-t)*3})`;x.fillRect(0,0,W,H)}}
+  // ----- right
+  {const {x,W,H}=R;x.clearRect(0,0,W,H);const tt=now/1000;const scanX=phase==='idle'?-1:20+(W-40)*Math.min(1,t/1.6);
+    const ringR=phase==='idle'?-1:(t-0.2)*260;
+    x.lineWidth=1;for(const p of pts){const near=scanX>=0?Math.max(0,1-Math.abs(p.X-scanX)/70):0;const rd=Math.hypot(p.X-W/2,p.Y-H/2-20);const wave=ringR>0?Math.max(0,1-Math.abs(rd-ringR)/40)*Math.max(0,1-t/3):0;
+      const amp=near*10+wave*12;p.dx+=((Math.random()-.5)*amp-p.dx)*.35;p.dy+=((Math.random()-.5)*amp-p.dy)*.35;
+      const X=p.X+p.dx+Math.sin(tt*1.2+p.ph)*1.2,Y=p.Y+p.dy+Math.cos(tt+p.ph)*1.2;const safe=t>2.4&&phase!=='idle';
+      x.fillStyle=safe?'rgba(110,235,150,.85)':near+wave>.1?'rgba(255,225,170,.95)':'rgba(170,195,255,.75)';if(safe){x.shadowColor='#30D158';x.shadowBlur=6}
+      x.beginPath();x.arc(X,Y,2.2+(near+wave)*1.5,0,6.283);x.fill();x.shadowBlur=0}
+    if(scanX>=0&&t<1.7){const g=x.createLinearGradient(scanX-50,0,scanX+10,0);g.addColorStop(0,'rgba(90,200,250,0)');g.addColorStop(1,'rgba(90,200,250,.3)');x.fillStyle=g;x.fillRect(scanX-50,80,60,H-150);x.fillStyle='#BFEAFF';x.fillRect(scanX,80,1.5,H-150)}}
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+$('go').onclick=()=>{if(phase==='run')return;initBlocks();initPts();makeCracks();phase='run';T0=performance.now();$('go').classList.add('off');
+  ['L','R'].forEach(i=>$(i).className='side');['vl','vr'].forEach(i=>$(i).classList.remove('on'));$('end').classList.remove('on');
+  setTimeout(()=>{$('L').classList.add('dead');$('vl').classList.add('on')},2500);
+  setTimeout(()=>{$('R').classList.add('safe');$('vr').classList.add('on')},2900);
+  setTimeout(()=>{$('end').classList.add('on');$('go').textContent='Run it again';$('go').classList.remove('off');phase='done'},3700)};
+</script></body></html>
